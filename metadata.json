@@ -1,0 +1,6 @@
+{
+  "name": "LedgerSight",
+  "description": "Interactive corporate financial health dashboard with live statement inputs, customizable chart widgets, core ratio analysis, dark mode, and data export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

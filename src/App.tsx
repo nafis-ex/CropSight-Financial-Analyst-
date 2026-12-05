@@ -2090,12 +2090,15 @@ export default function App() {
         onClose={() => setGuideOpen(false)}
         onNavigate={(nav) => setActiveNav(nav)}
         onStartTour={handleStartTour}
+        onStartTourAtStep={handleChangeTourStep}
+        currentNav={activeNav}
       />
 
       <GuidedTourWidget
         activeStepIndex={tourStepIndex}
         onChangeStep={handleChangeTourStep}
         onCloseTour={() => setTourStepIndex(null)}
+        onOpenGuide={() => setGuideOpen(true)}
       />
 
       <AuthModal

@@ -83,6 +83,7 @@ import {
   GuidedTourWidget,
   NavigationGuideModal,
 } from './components/NavigationGuideModal';
+import { LandingPage } from './components/LandingPage';
 import { CloudWorkspaceSummary } from './utils/cloudWorkspace';
 
 const STORAGE_KEY_DATA = 'ledgersight_workspace_v1';
@@ -209,15 +210,23 @@ export default function App() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [tourStepIndex, setTourStepIndex] = useState<number | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<'login' | 'signup'>('login');
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'signup'>('signup');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [liveStreamActive, setLiveStreamActive] = useState(false);
   const [quickUploadMessage, setQuickUploadMessage] = useState<string | null>(null);
   const quickUploadRef = useRef<HTMLInputElement>(null);
+  const prevAuthUidRef = useRef<string | null>(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      const nextUid = firebaseUser?.uid ?? null;
+      if (prevAuthUidRef.current === null && nextUid !== null) {
+        setAuthModalOpen(false);
+      }
+      prevAuthUidRef.current = nextUid;
       setCurrentUser(firebaseUser);
+      setAuthReady(true);
     });
     return unsubscribe;
   }, []);
@@ -626,6 +635,45 @@ export default function App() {
         return null;
     }
   };
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 gap-3">
+        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-blue-600/25">
+          <BarChart3 className="w-5 h-5" />
+        </div>
+        <div className="text-sm font-bold tracking-tight">Corp Sight</div>
+        <div className="text-xs text-slate-500 dark:text-slate-400">
+          Preparing corporate financial workspace...
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <>
+        <LandingPage
+          darkMode={darkMode}
+          onToggleDarkMode={() => setDarkMode((d) => !d)}
+          onOpenAuth={(mode) => {
+            setAuthModalMode(mode);
+            setAuthModalOpen(true);
+          }}
+        />
+        <AuthModal
+          open={authModalOpen}
+          initialMode={authModalMode}
+          onClose={() => setAuthModalOpen(false)}
+          user={currentUser}
+          profile={profile}
+          periods={periods}
+          peers={peers}
+          onLoadCloudWorkspace={handleLoadCloudWorkspace}
+        />
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">

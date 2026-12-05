@@ -4,7 +4,9 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
+  BookOpen,
   Calculator,
+  ClipboardCheck,
   Download,
   FileSpreadsheet,
   GitMerge,
@@ -68,6 +70,8 @@ import { TrialBalanceMappingView } from './components/TrialBalanceMappingView';
 import { FinancialIntelligenceView } from './components/FinancialIntelligenceView';
 import { HistoricalAnalysisView } from './components/HistoricalAnalysisView';
 import { PeerBenchmarkingView } from './components/PeerBenchmarkingView';
+import { AccountingStandardsView } from './components/AccountingStandardsView';
+import { AuditingStandardsView } from './components/AuditingStandardsView';
 
 const STORAGE_KEY_DATA = 'ledgersight_workspace_v1';
 const STORAGE_KEY_WIDGETS = 'ledgersight_widgets_v1';
@@ -412,6 +416,13 @@ export default function App() {
         { id: 'stockmarket', label: 'Stock Market Overview', icon: <Globe2 className="w-4 h-4" /> },
       ],
     },
+    {
+      groupLabel: 'Standards & Assurance',
+      items: [
+        { id: 'ias-ifrs', label: 'IAS & IFRS Standards', icon: <BookOpen className="w-4 h-4" /> },
+        { id: 'isa', label: 'ISA Auditing Standards', icon: <ClipboardCheck className="w-4 h-4" /> },
+      ],
+    },
   ];
 
   const flatNavItems = navGroups.flatMap((g) => g.items);
@@ -579,9 +590,9 @@ export default function App() {
         />
       )}
 
-      {/* Left Sidebar Navigation (256px) */}
+      {/* Left Sidebar Navigation (256px) — Frozen on Desktop Scroll */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-white via-slate-50/85 to-sky-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border-r border-sky-200/70 dark:border-slate-800 flex flex-col justify-between transition-transform duration-200 lg:static lg:translate-x-0 shadow-[4px_0_24px_-16px_rgba(37,99,235,0.18)] dark:shadow-none ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-white via-slate-50/85 to-sky-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border-r border-sky-200/70 dark:border-slate-800 flex flex-col justify-between overflow-y-auto transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 shadow-[4px_0_24px_-16px_rgba(37,99,235,0.18)] dark:shadow-none ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -1565,6 +1576,16 @@ export default function App() {
                 setProfile((prev) => ({ ...prev, currency }))
               }
             />
+          )}
+
+          {/* INTERNATIONAL ACCOUNTING STANDARDS (ALL IAS & IFRS) */}
+          {activeNav === 'ias-ifrs' && (
+            <AccountingStandardsView onNavigate={setActiveNav} />
+          )}
+
+          {/* INTERNATIONAL AUDITING STANDARDS (ALL ISA) */}
+          {activeNav === 'isa' && (
+            <AuditingStandardsView onNavigate={setActiveNav} />
           )}
         </main>
         <footer className="mt-4 bg-gradient-to-r from-sky-50/95 via-white/95 to-indigo-50/95 dark:from-slate-900/95 dark:via-slate-900 dark:to-slate-950 border-t border-sky-200/80 dark:border-slate-800 shadow-[0_-6px_20px_-14px_rgba(37,99,235,0.20)] dark:shadow-none">

@@ -177,7 +177,9 @@ export type NavSection =
   | 'accounting'
   | 'ratios'
   | 'cashflow'
-  | 'stockmarket';
+  | 'stockmarket'
+  | 'ias-ifrs'
+  | 'isa';
 
 export type HealthDimensionId =
   | 'profitability'
@@ -344,4 +346,60 @@ export interface TrialBalanceAccount {
   mappingSource: MappingSource;
 }
 
+export type AccountingStandardType = 'CONCEPTUAL' | 'IAS' | 'IFRS';
 
+export type AccountingTopicCategory =
+  | 'Presentation & Reporting'
+  | 'Assets, Leases & Intangibles'
+  | 'Revenue, Taxes & Grants'
+  | 'Liabilities, Provisions & Benefits'
+  | 'Financial Instruments'
+  | 'Group, Consolidation & Equity'
+  | 'Specialized & Sustainability';
+
+export interface AccountingStandardDoc {
+  code: string;
+  standardType: AccountingStandardType;
+  title: string;
+  topic: AccountingTopicCategory;
+  status: 'Active' | 'Transitional / Legacy Ref';
+  effectiveNote: string;
+  objectiveAndScope: string;
+  recognitionAndMeasurement: string[];
+  presentationAndDisclosure: string[];
+  statementImpact: string;
+  workedExample: {
+    title: string;
+    scenario: string;
+    calculationOrJournal: string[];
+    financialImpact: string;
+  };
+  corpSightLink?: {
+    nav: NavSection;
+    label: string;
+  };
+}
+
+export type AuditingSeriesCode = 'QM' | '200' | '300-450' | '500' | '600' | '700' | '800';
+
+export interface AuditingStandardDoc {
+  code: string;
+  series: AuditingSeriesCode;
+  seriesLabel: string;
+  title: string;
+  effectiveNote: string;
+  objective: string;
+  keyRequirements: string[];
+  coreProcedures: string[];
+  documentationAndReporting: string[];
+  practicalExample: {
+    title: string;
+    scenario: string;
+    auditSteps: string[];
+    opinionImpact: string;
+  };
+  corpSightLink?: {
+    nav: NavSection;
+    label: string;
+  };
+}

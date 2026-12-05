@@ -7,6 +7,7 @@ import {
   BookOpen,
   Calculator,
   ClipboardCheck,
+  Compass,
   Download,
   FileSpreadsheet,
   GitMerge,
@@ -14,6 +15,7 @@ import {
   History,
   Info,
   LayoutGrid,
+  LogIn,
   Menu,
   Minus,
   Moon,
@@ -25,10 +27,13 @@ import {
   Sun,
   TrendingUp,
   Upload,
+  UserCheck,
   Users,
   Wallet,
   X,
 } from 'lucide-react';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import { auth } from './firebase';
 import {
   ChartVariant,
   CompanyProfile,
@@ -72,6 +77,13 @@ import { HistoricalAnalysisView } from './components/HistoricalAnalysisView';
 import { PeerBenchmarkingView } from './components/PeerBenchmarkingView';
 import { AccountingStandardsView } from './components/AccountingStandardsView';
 import { AuditingStandardsView } from './components/AuditingStandardsView';
+import { AuthModal } from './components/AuthModal';
+import {
+  GUIDED_TOUR_STEPS,
+  GuidedTourWidget,
+  NavigationGuideModal,
+} from './components/NavigationGuideModal';
+import { CloudWorkspaceSummary } from './utils/cloudWorkspace';
 
 const STORAGE_KEY_DATA = 'ledgersight_workspace_v1';
 const STORAGE_KEY_WIDGETS = 'ledgersight_widgets_v1';
@@ -194,9 +206,44 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [tourStepIndex, setTourStepIndex] = useState<number | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'signup'>('login');
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [liveStreamActive, setLiveStreamActive] = useState(false);
   const [quickUploadMessage, setQuickUploadMessage] = useState<string | null>(null);
   const quickUploadRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      setCurrentUser(firebaseUser);
+    });
+    return unsubscribe;
+  }, []);
+
+  const handleStartTour = () => {
+    setTourStepIndex(0);
+    setActiveNav(GUIDED_TOUR_STEPS[0].nav);
+  };
+
+  const handleChangeTourStep = (nextIdx: number) => {
+    const clamped = Math.max(0, Math.min(nextIdx, GUIDED_TOUR_STEPS.length - 1));
+    setTourStepIndex(clamped);
+    setActiveNav(GUIDED_TOUR_STEPS[clamped].nav);
+  };
+
+  const handleLoadCloudWorkspace = (ws: CloudWorkspaceSummary) => {
+    setLiveStreamActive(false);
+    setProfile(ws.profile);
+    if (ws.periods.length > 0) {
+      setPeriods(ws.periods);
+      setSelectedPeriodIndex(ws.periods.length - 1);
+    }
+    setPeers(ws.peers || []);
+    setQuickUploadMessage(`Loaded "${ws.companyName}" from your cloud account.`);
+    setTimeout(() => setQuickUploadMessage(null), 5000);
+  };
 
   // Clamp selectedPeriodIndex if periods array shrinks
   const safeSelectedIdx = Math.max(0, Math.min(selectedPeriodIndex, periods.length - 1));
@@ -731,8 +778,17 @@ export default function App() {
           </div>
         </div>
 
-        {/* Sidebar Footer: Dark Mode Toggle & Copyright */}
+        {/* Sidebar Footer: Navigation Guide, Account & Dark Mode Toggle */}
         <div className="p-5 border-t border-sky-200/70 dark:border-slate-800 bg-gradient-to-r from-sky-50/70 to-indigo-50/60 dark:from-slate-900 dark:to-slate-950 space-y-3">
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-blue-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-slate-700 shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Compass className="w-3.5 h-3.5" />
+            <span>Navigation Guide &amp; Tour</span>
+          </button>
+
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Appearance</span>
             <button
@@ -790,7 +846,59 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+              <button
+                type="button"
+                onClick={() => setGuideOpen(true)}
+                title="Open new-user Navigation Guide & Interactive Tour"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-sky-200 dark:border-slate-700 bg-white/95 dark:bg-slate-800 text-blue-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-slate-700 shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Guide</span>
+              </button>
+
+              {currentUser ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthModalMode('login');
+                    setAuthModalOpen(true);
+                  }}
+                  title="Manage account and cloud workspace sync"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/50 shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  <span className="max-w-[110px] truncate">
+                    {currentUser.displayName || currentUser.email?.split('@')[0] || 'Account'}
+                  </span>
+                </button>
+              ) : (
+                <div className="inline-flex items-center rounded-lg border border-sky-200 dark:border-slate-700 bg-white/95 dark:bg-slate-800 overflow-hidden shadow-xs shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthModalMode('login');
+                      setAuthModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <LogIn className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
+                    <span>Log In</span>
+                  </button>
+                  <span className="w-px h-4 bg-sky-200 dark:bg-slate-700" aria-hidden="true" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthModalMode('signup');
+                      setAuthModalOpen(true);
+                    }}
+                    className="px-3 py-2 text-xs font-semibold text-blue-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Sign Up
+                  </button>
+                </div>
+              )}
+
               <select
                 aria-label="Select active reporting period"
                 value={safeSelectedIdx}
@@ -1641,6 +1749,30 @@ export default function App() {
           activeNav === 'historical'
         }
         onSwitchToDashboard={() => setActiveNav('overview')}
+      />
+
+      <NavigationGuideModal
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        onNavigate={(nav) => setActiveNav(nav)}
+        onStartTour={handleStartTour}
+      />
+
+      <GuidedTourWidget
+        activeStepIndex={tourStepIndex}
+        onChangeStep={handleChangeTourStep}
+        onCloseTour={() => setTourStepIndex(null)}
+      />
+
+      <AuthModal
+        open={authModalOpen}
+        initialMode={authModalMode}
+        onClose={() => setAuthModalOpen(false)}
+        user={currentUser}
+        profile={profile}
+        periods={periods}
+        peers={peers}
+        onLoadCloudWorkspace={handleLoadCloudWorkspace}
       />
 
       {/* Calculation Inspector Modal */}

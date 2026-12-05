@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account profile isolated to the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User full name or display label.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "provider": {
+          "type": "string",
+          "description": "Primary authentication provider identifier.",
+          "enum": ["google", "password"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest profile update."
+        }
+      },
+      "required": ["uid", "email", "displayName", "provider", "createdAt", "updatedAt"]
+    },
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Private Corp Sight corporate financial dataset workspace owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of workspace owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Active company name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "industry": {
+          "type": "string",
+          "description": "Company industry sector.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "currency": {
+          "type": "string",
+          "description": "ISO display currency code.",
+          "minLength": 2,
+          "maxLength": 10
+        },
+        "scale": {
+          "type": "string",
+          "description": "Statement monetary scale.",
+          "enum": ["actual", "thousands", "millions"]
+        },
+        "periodsCount": {
+          "type": "number",
+          "description": "Number of financial periods in workspace."
+        },
+        "profile": {
+          "type": "object",
+          "description": "Structured CompanyProfile map."
+        },
+        "periods": {
+          "type": "array",
+          "description": "Bounded array of FinancialPeriod records (max 24)."
+        },
+        "peers": {
+          "type": "array",
+          "description": "Bounded array of PeerCompanyEntry benchmarks (max 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was first saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest workspace save."
+        }
+      },
+      "required": [
+        "ownerId",
+        "companyName",
+        "industry",
+        "currency",
+        "scale",
+        "periodsCount",
+        "profile",
+        "periods",
+        "peers",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-only private user account metadata and PII isolation boundary."
+    },
+    "/users/{userId}/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Owner-only synced Corp Sight financial workspace snapshots."
+    }
+  }
+}

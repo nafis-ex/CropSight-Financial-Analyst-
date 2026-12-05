@@ -130,7 +130,7 @@ export const PeerBenchmarkingView: React.FC<PeerBenchmarkingViewProps> = ({
         !peers.some((existing) => existing.name === pr.profile.name)
     );
 
-    const newEntries: PeerCompanyEntry[] = otherPresets.map((pr) => {
+    const newEntries: PeerCompanyEntry[] = otherPresets.map((pr, prIdx) => {
       const idx = pr.periods.length - 1;
       const p = pr.periods[idx];
       const prev = idx > 0 ? pr.periods[idx - 1] : null;
@@ -147,7 +147,7 @@ export const PeerBenchmarkingView: React.FC<PeerBenchmarkingViewProps> = ({
           : 1;
 
       return {
-        id: `preset-${pr.id}-${Date.now()}`,
+        id: `preset-${pr.id}-${Date.now()}-${prIdx}`,
         name: pr.profile.name,
         industry: pr.profile.industry,
         sourceLabel: 'Corp Sight Illustrative Preset (Reference Only)',
@@ -318,7 +318,8 @@ export const PeerBenchmarkingView: React.FC<PeerBenchmarkingViewProps> = ({
   }, [comparisonRows, peers.length, profile.name]);
 
   const activeChartMeta = METRIC_META.find((m) => m.key === chartMetric) ?? METRIC_META[0];
-  const chartValues = comparisonRows.map((r) => ({
+  const chartValues = comparisonRows.map((r, idx) => ({
+    keyId: `${r.id}-${idx}`,
     name: r.name,
     isTarget: r.isTarget,
     val: r[chartMetric],
@@ -478,8 +479,8 @@ export const PeerBenchmarkingView: React.FC<PeerBenchmarkingViewProps> = ({
                     <td className="py-2 px-3 text-right font-mono">1.0000</td>
                     <td />
                   </tr>
-                  {peers.map((peer) => (
-                    <tr key={peer.id}>
+                  {peers.map((peer, pIdx) => (
+                    <tr key={`${peer.id}-${pIdx}`}>
                       <td className="py-2 pr-3 font-medium text-slate-900 dark:text-slate-100">{peer.name}</td>
                       <td className="py-2 px-3 text-slate-600 dark:text-slate-300">{peer.sourceLabel}</td>
                       <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">{peer.periodLabel} · {peer.reportingDate}</td>
@@ -539,7 +540,7 @@ export const PeerBenchmarkingView: React.FC<PeerBenchmarkingViewProps> = ({
                   const pctW =
                     row.val === null ? 0 : Math.min(100, Math.max(4, (Math.abs(row.val) / maxAbsChart) * 100));
                   return (
-                    <div key={row.name} className="space-y-1">
+                    <div key={row.keyId} className="space-y-1">
                       <div className="flex justify-between text-xs">
                         <span
                           className={
@@ -618,9 +619,9 @@ export const PeerBenchmarkingView: React.FC<PeerBenchmarkingViewProps> = ({
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                     <th className="py-2 pr-4 text-left font-medium">Benchmark Metric</th>
-                    {comparisonRows.map((c) => (
+                    {comparisonRows.map((c, cIdx) => (
                       <th
-                        key={c.id}
+                        key={`${c.id}-${cIdx}`}
                         className={`py-2 px-3 text-right font-medium whitespace-nowrap ${
                           c.isTarget ? 'text-blue-600 dark:text-blue-400 font-semibold' : ''
                         }`}
@@ -636,9 +637,9 @@ export const PeerBenchmarkingView: React.FC<PeerBenchmarkingViewProps> = ({
                       <td className="py-2.5 pr-4 font-sans font-medium text-slate-800 dark:text-slate-200">
                         {m.label}
                       </td>
-                      {comparisonRows.map((c) => (
+                      {comparisonRows.map((c, cIdx) => (
                         <td
-                          key={c.id}
+                          key={`${c.id}-${cIdx}`}
                           className={`py-2.5 px-3 text-right ${
                             c.isTarget
                               ? 'font-semibold text-blue-700 dark:text-blue-300 bg-blue-50/30 dark:bg-blue-950/20'

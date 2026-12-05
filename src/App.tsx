@@ -5,8 +5,13 @@ import {
   ArrowUpRight,
   BarChart3,
   BookOpen,
+  Building2,
   Calculator,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCheck,
+  Coins,
   Compass,
   Download,
   FileSpreadsheet,
@@ -90,6 +95,7 @@ const STORAGE_KEY_DATA = 'ledgersight_workspace_v1';
 const STORAGE_KEY_WIDGETS = 'ledgersight_widgets_v1';
 const STORAGE_KEY_THEME = 'ledgersight_theme_v1';
 const STORAGE_KEY_PEERS = 'corpsight_peers_v1';
+const STORAGE_KEY_SIDEBAR = 'corpsight_sidebar_collapsed_v1';
 
 export default function App() {
   // Theme state (Light / Dark)
@@ -205,6 +211,24 @@ export default function App() {
     Math.max(0, periods.length - 1)
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_SIDEBAR) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [hoveredTooltip, setHoveredTooltip] = useState<{
+    label: string;
+    detail?: string;
+    top: number;
+    left: number;
+  } | null>(null);
+  const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({
+    'Executive Intelligence': true,
+    'Statements & Valuation': false,
+    'Standards & Assurance': false,
+  });
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -216,7 +240,59 @@ export default function App() {
   const [liveStreamActive, setLiveStreamActive] = useState(false);
   const [quickUploadMessage, setQuickUploadMessage] = useState<string | null>(null);
   const quickUploadRef = useRef<HTMLInputElement>(null);
+  const datasetSelectRef = useRef<HTMLSelectElement>(null);
+  const currencySelectRef = useRef<HTMLSelectElement>(null);
   const prevAuthUidRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_SIDEBAR, sidebarCollapsed ? 'true' : 'false');
+    } catch {
+      // Ignore storage errors
+    }
+    setHoveredTooltip(null);
+  }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    const groupForNav: Record<NavSection, string> = {
+      overview: 'Executive Intelligence',
+      intelligence: 'Executive Intelligence',
+      historical: 'Executive Intelligence',
+      peers: 'Executive Intelligence',
+      statements: 'Statements & Valuation',
+      accounting: 'Statements & Valuation',
+      ratios: 'Statements & Valuation',
+      cashflow: 'Statements & Valuation',
+      stockmarket: 'Statements & Valuation',
+      'ias-ifrs': 'Standards & Assurance',
+      isa: 'Standards & Assurance',
+    };
+    const grp = groupForNav[activeNav];
+    if (grp) {
+      setOpenNavGroups((prev) => (prev[grp] ? prev : { ...prev, [grp]: true }));
+    }
+  }, [activeNav]);
+
+  const isSidebarCollapsed = sidebarCollapsed && !mobileMenuOpen;
+
+  const showSidebarTooltip = (
+    e: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>,
+    label: string,
+    detail?: string
+  ) => {
+    if (!isSidebarCollapsed) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setHoveredTooltip({
+      label,
+      detail,
+      top: rect.top + rect.height / 2,
+      left: rect.right + 12,
+    });
+  };
+
+  const hideSidebarTooltip = () => {
+    setHoveredTooltip(null);
+  };
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -685,129 +761,180 @@ export default function App() {
         />
       )}
 
-      {/* Left Sidebar Navigation (256px) — Frozen on Desktop Scroll */}
+      {/* Left Sidebar Navigation — Collapsible & Frozen on Desktop Scroll */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-white via-slate-50/85 to-sky-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border-r border-sky-200/70 dark:border-slate-800 flex flex-col justify-between overflow-y-auto transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 shadow-[4px_0_24px_-16px_rgba(37,99,235,0.18)] dark:shadow-none ${
-          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 bg-gradient-to-b from-white via-slate-50/85 to-sky-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border-r border-sky-200/70 dark:border-slate-800 flex flex-col overflow-visible transition-[width,transform] duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 shadow-[4px_0_24px_-16px_rgba(37,99,235,0.18)] dark:shadow-none ${
+          isSidebarCollapsed ? 'w-64 lg:w-[64px]' : 'w-64'
+        } ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        <div className="p-5 space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-sky-100 dark:border-slate-800/80">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-600/25 ring-1 ring-inset ring-white/30">
-                <BarChart3 className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="block font-display text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 leading-tight whitespace-nowrap">
-                  Corp Sight
-                </span>
-                <span className="block text-[10px] font-medium text-sky-700 dark:text-sky-400 tracking-wide">
-                  Financial Intelligence
-                </span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+        {/* Desktop Hide / Unhide Arrow Toggle */}
+        <button
+          type="button"
+          onClick={() => setSidebarCollapsed((c) => !c)}
+          aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Hide sidebar labels'}
+          title={isSidebarCollapsed ? 'Unhide sidebar' : 'Hide sidebar'}
+          className="hidden lg:flex items-center justify-center w-7 h-7 rounded-full border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-blue-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-slate-700 shadow-md transition-colors absolute top-6 -right-3.5 z-50 cursor-pointer"
+        >
+          {isSidebarCollapsed ? (
+            <ChevronRight className="w-4 h-4" />
+          ) : (
+            <ChevronLeft className="w-4 h-4" />
+          )}
+        </button>
 
-          <nav className="space-y-4" aria-label="Workspace views">
-            {navGroups.map((group) => (
-              <div key={group.groupLabel} className="space-y-1">
-                <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-sky-800/70 dark:text-slate-400">
-                  {group.groupLabel}
+        {/* Scrollable Inner Sidebar Container */}
+        <div
+          onScroll={hideSidebarTooltip}
+          className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto overflow-x-hidden"
+        >
+          <div className={`${isSidebarCollapsed ? 'p-2.5' : 'p-4'} space-y-4`}>
+            <div
+              className={`flex items-center pb-3.5 border-b border-sky-100 dark:border-slate-800/80 ${
+                isSidebarCollapsed ? 'justify-center' : 'justify-between'
+              }`}
+            >
+              <div
+                onMouseEnter={(e) =>
+                  showSidebarTooltip(e, 'Corp Sight', 'Financial Intelligence')
+                }
+                onMouseLeave={hideSidebarTooltip}
+                className="flex items-center gap-2.5 min-w-0"
+              >
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-600/25 ring-1 ring-inset ring-white/30">
+                  <BarChart3 className="w-4 h-4" />
                 </div>
-                {group.items.map((item) => {
-                  const active = activeNav === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveNav(item.id);
-                        setMobileMenuOpen(false);
-                      }}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                        active
-                          ? 'bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/20 ring-1 ring-inset ring-white/25'
-                          : 'text-slate-700 dark:text-slate-300 border border-transparent hover:bg-sky-50/90 hover:border-sky-200/80 hover:text-blue-800 dark:hover:bg-slate-800/70 dark:hover:border-slate-700/50 dark:hover:text-slate-100'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <span className={active ? 'text-white' : 'text-sky-600 dark:text-sky-400'}>
-                          {item.icon}
-                        </span>
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      {item.badge && (
-                        <span
-                          className={`font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded shrink-0 ${
-                            active
-                              ? 'bg-white/20 text-white'
-                              : 'bg-sky-100/90 dark:bg-slate-800 text-sky-800 dark:text-slate-300'
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+                {!isSidebarCollapsed && (
+                  <div className="min-w-0">
+                    <span className="block font-display text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 leading-tight whitespace-nowrap">
+                      Corp Sight
+                    </span>
+                    <span className="block text-[10px] font-medium text-sky-700 dark:text-sky-400 tracking-wide">
+                      Financial Intelligence
+                    </span>
+                  </div>
+                )}
               </div>
-            ))}
-          </nav>
-
-          {/* Company Dataset Switcher & Quick Upload */}
-          <div className="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-3">
-            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              Active Company Dataset
-            </div>
-            <select
-              aria-label="Select company preset"
-              value={
-                COMPANY_PRESETS.find((p) => p.profile.name === profile.name)?.id ?? 'custom'
-              }
-              onChange={(e) => {
-                if (e.target.value !== 'custom') {
-                  handleLoadPreset(e.target.value);
-                }
-              }}
-              className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
-            >
-              {COMPANY_PRESETS.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {preset.label}
-                </option>
-              ))}
-              {!COMPANY_PRESETS.some((p) => p.profile.name === profile.name) && (
-                <option value="custom">{profile.name} (Custom)</option>
-              )}
-            </select>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="sidebar-currency-select"
-                className="block text-[11px] font-medium text-slate-500 dark:text-slate-400"
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation menu"
+                className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
-                Display Currency
-              </label>
-              <select
-                id="sidebar-currency-select"
-                aria-label="Display currency"
-                value={profile.currency}
-                onChange={(e) =>
-                  setProfile((prev) => ({ ...prev, currency: e.target.value }))
-                }
-                className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              >
-                <CurrencySelectOptions />
-              </select>
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
+            <nav className="space-y-2.5" aria-label="Workspace views">
+              {navGroups.map((group, groupIdx) => {
+                const isGroupOpen = openNavGroups[group.groupLabel] ?? true;
+                const showItems = isSidebarCollapsed || isGroupOpen;
+                return (
+                  <div key={group.groupLabel} className="space-y-1">
+                    {isSidebarCollapsed ? (
+                      groupIdx > 0 && (
+                        <div
+                          aria-hidden="true"
+                          className="h-px bg-sky-200/70 dark:bg-slate-800 mx-2 my-1.5"
+                        />
+                      )
+                    ) : (
+                      <button
+                        type="button"
+                        aria-expanded={isGroupOpen}
+                        onClick={() =>
+                          setOpenNavGroups((prev) => ({
+                            ...prev,
+                            [group.groupLabel]: !isGroupOpen,
+                          }))
+                        }
+                        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider text-sky-800/80 dark:text-slate-300 hover:bg-sky-50/90 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                      >
+                        <span className="truncate">{group.groupLabel}</span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 text-sky-600 dark:text-slate-400 shrink-0 transition-transform duration-150 ${
+                            isGroupOpen ? 'rotate-0' : '-rotate-90'
+                          }`}
+                        />
+                      </button>
+                    )}
+                    {showItems &&
+                      group.items.map((item) => {
+                        const active = activeNav === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            aria-label={item.label}
+                            onMouseEnter={(e) =>
+                              showSidebarTooltip(
+                                e,
+                                item.label,
+                                item.badge
+                                  ? `${group.groupLabel} · ${item.badge}`
+                                  : group.groupLabel
+                              )
+                            }
+                            onMouseLeave={hideSidebarTooltip}
+                            onFocus={(e) =>
+                              showSidebarTooltip(
+                                e,
+                                item.label,
+                                item.badge
+                                  ? `${group.groupLabel} · ${item.badge}`
+                                  : group.groupLabel
+                              )
+                            }
+                            onBlur={hideSidebarTooltip}
+                            onClick={() => {
+                              setActiveNav(item.id);
+                              setMobileMenuOpen(false);
+                            }}
+                            className={`flex items-center rounded-lg text-xs font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                              isSidebarCollapsed
+                                ? 'w-10 h-9 mx-auto justify-center px-0'
+                                : 'w-full justify-between gap-2 px-3 py-2'
+                            } ${
+                              active
+                                ? 'bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/20 ring-1 ring-inset ring-white/25'
+                                : 'text-slate-700 dark:text-slate-300 border border-transparent hover:bg-sky-50/90 hover:border-sky-200/80 hover:text-blue-800 dark:hover:bg-slate-800/70 dark:hover:border-slate-700/50 dark:hover:text-slate-100'
+                            }`}
+                          >
+                            <span
+                              className={`flex items-center ${
+                                isSidebarCollapsed ? 'justify-center' : 'gap-2.5 min-w-0'
+                              }`}
+                            >
+                              <span
+                                className={
+                                  active ? 'text-white' : 'text-sky-600 dark:text-sky-400'
+                                }
+                              >
+                                {item.icon}
+                              </span>
+                              {!isSidebarCollapsed && (
+                                <span className="truncate">{item.label}</span>
+                              )}
+                            </span>
+                            {!isSidebarCollapsed && item.badge && (
+                              <span
+                                className={`font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded shrink-0 ${
+                                  active
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-sky-100/90 dark:bg-slate-800 text-sky-800 dark:text-slate-300'
+                                }`}
+                              >
+                                {item.badge}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                  </div>
+                );
+              })}
+            </nav>
+
+            {/* Company Dataset Switcher & Quick Upload */}
             <input
               ref={quickUploadRef}
               type="file"
@@ -815,53 +942,211 @@ export default function App() {
               onChange={handleQuickStatementUpload}
               className="hidden"
             />
-            <button
-              type="button"
-              onClick={() => quickUploadRef.current?.click()}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>Import Excel / CSV</span>
-            </button>
-          </div>
-        </div>
+            {isSidebarCollapsed ? (
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+                <button
+                  type="button"
+                  aria-label="Active Company Dataset"
+                  onMouseEnter={(e) =>
+                    showSidebarTooltip(e, 'Active Company Dataset', profile.name)
+                  }
+                  onMouseLeave={hideSidebarTooltip}
+                  onFocus={(e) =>
+                    showSidebarTooltip(e, 'Active Company Dataset', profile.name)
+                  }
+                  onBlur={hideSidebarTooltip}
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setTimeout(() => datasetSelectRef.current?.focus(), 180);
+                  }}
+                  className="w-10 h-9 mx-auto flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-800 text-sky-600 dark:text-sky-400 transition-colors cursor-pointer"
+                >
+                  <Building2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Display Currency"
+                  onMouseEnter={(e) =>
+                    showSidebarTooltip(e, 'Display Currency', profile.currency)
+                  }
+                  onMouseLeave={hideSidebarTooltip}
+                  onFocus={(e) =>
+                    showSidebarTooltip(e, 'Display Currency', profile.currency)
+                  }
+                  onBlur={hideSidebarTooltip}
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setTimeout(() => currencySelectRef.current?.focus(), 180);
+                  }}
+                  className="w-10 h-9 mx-auto flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-800 text-sky-600 dark:text-sky-400 transition-colors cursor-pointer"
+                >
+                  <Coins className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Import Excel / CSV"
+                  onMouseEnter={(e) => showSidebarTooltip(e, 'Import Excel / CSV')}
+                  onMouseLeave={hideSidebarTooltip}
+                  onFocus={(e) => showSidebarTooltip(e, 'Import Excel / CSV')}
+                  onBlur={hideSidebarTooltip}
+                  onClick={() => quickUploadRef.current?.click()}
+                  className="w-10 h-9 mx-auto flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                >
+                  <Upload className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Active Company Dataset
+                </div>
+                <select
+                  ref={datasetSelectRef}
+                  aria-label="Select company preset"
+                  value={
+                    COMPANY_PRESETS.find((p) => p.profile.name === profile.name)?.id ?? 'custom'
+                  }
+                  onChange={(e) => {
+                    if (e.target.value !== 'custom') {
+                      handleLoadPreset(e.target.value);
+                    }
+                  }}
+                  className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                >
+                  {COMPANY_PRESETS.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label}
+                    </option>
+                  ))}
+                  {!COMPANY_PRESETS.some((p) => p.profile.name === profile.name) && (
+                    <option value="custom">{profile.name} (Custom)</option>
+                  )}
+                </select>
 
-        {/* Sidebar Footer: Navigation Guide, Account & Dark Mode Toggle */}
-        <div className="p-5 border-t border-sky-200/70 dark:border-slate-800 bg-gradient-to-r from-sky-50/70 to-indigo-50/60 dark:from-slate-900 dark:to-slate-950 space-y-3">
-          <button
-            type="button"
-            onClick={() => setGuideOpen(true)}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-blue-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-slate-700 shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="sidebar-currency-select"
+                    className="block text-[11px] font-medium text-slate-500 dark:text-slate-400"
+                  >
+                    Display Currency
+                  </label>
+                  <select
+                    ref={currencySelectRef}
+                    id="sidebar-currency-select"
+                    aria-label="Display currency"
+                    value={profile.currency}
+                    onChange={(e) =>
+                      setProfile((prev) => ({ ...prev, currency: e.target.value }))
+                    }
+                    className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  >
+                    <CurrencySelectOptions />
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => quickUploadRef.current?.click()}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Import Excel / CSV</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Sidebar Footer: Dark Mode Toggle */}
+          <div
+            className={`${
+              isSidebarCollapsed ? 'p-2.5 space-y-2' : 'p-4 space-y-3'
+            } border-t border-sky-200/70 dark:border-slate-800 bg-gradient-to-r from-sky-50/70 to-indigo-50/60 dark:from-slate-900 dark:to-slate-950`}
           >
-            <Compass className="w-3.5 h-3.5" />
-            <span>Navigation Guide &amp; Tour</span>
-          </button>
-
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Appearance</span>
-            <button
-              type="button"
-              onClick={() => setDarkMode((d) => !d)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-slate-700 shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {darkMode ? (
-                <>
-                  <Sun className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Light Mode</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>Dark Mode</span>
-                </>
-              )}
-            </button>
-          </div>
-          <div className="pt-2 border-t border-sky-200/60 dark:border-slate-800/80 text-[11px] font-medium text-slate-600 dark:text-slate-400">
-            © 2026 Nafis Iqbal Akil
+            {isSidebarCollapsed ? (
+              <button
+                type="button"
+                aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                onMouseEnter={(e) =>
+                  showSidebarTooltip(
+                    e,
+                    darkMode ? 'Light Mode' : 'Dark Mode',
+                    'Switch appearance theme'
+                  )
+                }
+                onMouseLeave={hideSidebarTooltip}
+                onFocus={(e) =>
+                  showSidebarTooltip(
+                    e,
+                    darkMode ? 'Light Mode' : 'Dark Mode',
+                    'Switch appearance theme'
+                  )
+                }
+                onBlur={hideSidebarTooltip}
+                onClick={() => setDarkMode((d) => !d)}
+                className="w-10 h-9 mx-auto flex items-center justify-center rounded-lg border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-slate-700 shadow-xs transition-colors cursor-pointer"
+              >
+                {darkMode ? (
+                  <Sun className="w-4 h-4 text-amber-400" />
+                ) : (
+                  <Moon className="w-4 h-4 text-indigo-600" />
+                )}
+              </button>
+            ) : (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Appearance
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setDarkMode((d) => !d)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-slate-700 shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {darkMode ? (
+                      <>
+                        <Sun className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Light Mode</span>
+                      </>
+                    ) : (
+                      <>
+                        <Moon className="w-3.5 h-3.5 text-indigo-600" />
+                        <span>Dark Mode</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <div className="pt-2 border-t border-sky-200/60 dark:border-slate-800/80 text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                  © 2026 Nafis Iqbal Akil
+                </div>
+              </>
+            )}
           </div>
         </div>
       </aside>
+
+      {/* Unclipped Hover Tooltip for Collapsed Icon-Only Sidebar */}
+      {isSidebarCollapsed && hoveredTooltip && (
+        <div
+          role="tooltip"
+          style={{ top: hoveredTooltip.top, left: hoveredTooltip.left }}
+          className="fixed -translate-y-1/2 z-[70] pointer-events-none hidden lg:flex items-center"
+        >
+          <div className="relative px-3 py-2 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-xl border border-slate-700/60 dark:border-slate-300 whitespace-nowrap">
+            <span
+              aria-hidden="true"
+              className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rotate-45 bg-slate-900 dark:bg-slate-100 border-l border-b border-slate-700/60 dark:border-slate-300"
+            />
+            <div className="relative text-xs font-semibold leading-tight">
+              {hoveredTooltip.label}
+            </div>
+            {hoveredTooltip.detail && (
+              <div className="relative text-[10px] text-sky-300 dark:text-blue-700 font-medium mt-0.5">
+                {hoveredTooltip.detail}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
@@ -871,30 +1156,30 @@ export default function App() {
             aria-hidden="true"
             className="h-[3px] w-full bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600"
           />
-          <div className="px-5 lg:px-8 py-3 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="px-3 sm:px-4 lg:px-5 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open navigation menu"
-                className="lg:hidden p-2 rounded-lg border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="lg:hidden p-2 rounded-lg border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer shrink-0"
               >
                 <Menu className="w-4 h-4" />
               </button>
-              <div className="flex items-center gap-2.5 text-sm min-w-0">
+              <div className="flex items-center gap-2 sm:gap-2.5 text-sm min-w-0">
                 <span className="font-bold text-slate-900 dark:text-slate-100 truncate">
                   {profile.name}
                 </span>
-                <span className="text-sky-400 dark:text-slate-600" aria-hidden="true">
+                <span className="hidden sm:inline text-sky-400 dark:text-slate-600" aria-hidden="true">
                   /
                 </span>
-                <span className="px-2.5 py-0.5 rounded-md bg-gradient-to-r from-sky-100/90 to-indigo-100/90 dark:from-sky-950/60 dark:to-indigo-950/60 border border-sky-200/80 dark:border-sky-800/60 text-xs font-semibold text-blue-800 dark:text-sky-200 truncate">
+                <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-md bg-gradient-to-r from-sky-100/90 to-indigo-100/90 dark:from-sky-950/60 dark:to-indigo-950/60 border border-sky-200/80 dark:border-sky-800/60 text-xs font-semibold text-blue-800 dark:text-sky-200 truncate">
                   {sectionTitle}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap justify-end">
               <button
                 type="button"
                 onClick={() => setGuideOpen(true)}
@@ -963,16 +1248,17 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setExportOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 hover:from-sky-500 hover:via-blue-500 hover:to-indigo-500 text-white shadow-sm shadow-blue-600/25 hover:shadow-md hover:shadow-blue-600/35 ring-1 ring-inset ring-white/25 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-2 text-xs font-semibold rounded-lg bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 hover:from-sky-500 hover:via-blue-500 hover:to-indigo-500 text-white shadow-sm shadow-blue-600/25 hover:shadow-md hover:shadow-blue-600/35 ring-1 ring-inset ring-white/25 transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Export PDF / Excel</span>
+                <span className="hidden sm:inline">Export PDF / Excel</span>
+                <span className="sm:hidden">Export</span>
               </button>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 px-5 lg:px-8 py-6 max-w-[1440px] w-full mx-auto space-y-6">
+        <main className="flex-1 px-3 sm:px-4 lg:px-5 py-4 sm:py-5 w-full space-y-5">
           {quickUploadMessage && (
             <div className="px-4 py-2.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900 text-xs text-blue-800 dark:text-blue-200 flex items-center justify-between">
               <span>{quickUploadMessage}</span>
@@ -1745,7 +2031,7 @@ export default function App() {
           )}
         </main>
         <footer className="mt-4 bg-gradient-to-r from-sky-50/95 via-white/95 to-indigo-50/95 dark:from-slate-900/95 dark:via-slate-900 dark:to-slate-950 border-t border-sky-200/80 dark:border-slate-800 shadow-[0_-6px_20px_-14px_rgba(37,99,235,0.20)] dark:shadow-none">
-          <div className="px-5 lg:px-8 py-4 max-w-[1440px] w-full mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="px-3 sm:px-4 lg:px-5 py-4 w-full flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2.5">
               <div className="w-6 h-6 rounded-md bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-xs">
                 <BarChart3 className="w-3.5 h-3.5" />

@@ -283,28 +283,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/65 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-sky-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div className="w-full max-w-lg rounded-2xl border border-sky-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden max-h-[92dvh] sm:max-h-[90vh] flex flex-col">
         {/* Top Gloss Accent Bar */}
         <div
           aria-hidden="true"
           className="h-[3px] w-full bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 shrink-0"
         />
 
-        <div className="px-6 py-4 border-b border-sky-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-white via-sky-50/60 to-indigo-50/60 dark:from-slate-900 dark:to-slate-950 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-sky-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-gradient-to-r from-white via-sky-50/60 to-indigo-50/60 dark:from-slate-900 dark:to-slate-950 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
               {user ? <ShieldCheck className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
             </div>
-            <div>
-              <h2 id="auth-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
+            <div className="min-w-0">
+              <h2 id="auth-modal-title" className="text-sm font-bold text-slate-900 dark:text-white truncate">
                 {user ? 'Corp Sight Account & Cloud Sync' : 'Sign In or Create Account'}
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 {user
                   ? 'Manage your authenticated profile and saved datasets'
                   : 'Sync corporate financial workspaces securely across sessions'}
@@ -315,13 +315,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close account modal"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto space-y-5 text-xs">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-5 text-xs">
           {errorMsg && (
             <div className="px-3.5 py-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-800 dark:text-rose-200 leading-relaxed">
               {errorMsg}

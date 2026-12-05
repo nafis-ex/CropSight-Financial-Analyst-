@@ -72,7 +72,7 @@ export function exportWorkspaceJSON(
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
     type: 'application/json',
   });
-  triggerDownload(blob, `${sanitizeFilename(profile.name)}_LedgerSight.json`);
+  triggerDownload(blob, `${sanitizeFilename(profile.name)}_CorpSight.json`);
 }
 
 export function exportStatementsCSV(

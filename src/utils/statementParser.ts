@@ -433,7 +433,7 @@ export async function parseStatementFile(file: File): Promise<ParseResult> {
         warnings: [],
       };
     }
-    throw new Error('JSON file does not match LedgerSight financial periods schema.');
+    throw new Error('JSON file does not match Corp Sight financial periods schema.');
   }
 
   if (lower.endsWith('.csv') || lower.endsWith('.tsv') || lower.endsWith('.txt')) {
@@ -522,5 +522,5 @@ export function downloadExcelTemplate(): void {
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [{ wch: 32 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
   XLSX.utils.book_append_sheet(wb, ws, 'Financial Statements');
-  XLSX.writeFile(wb, 'LedgerSight_Statements_Template.xlsx');
+  XLSX.writeFile(wb, 'CorpSight_Statements_Template.xlsx');
 }

@@ -971,7 +971,7 @@ export const StatementsEditor: React.FC<StatementsEditorProps> = ({
       <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 px-1">
         <FileSpreadsheet className="w-4 h-4 shrink-0" />
         <span>
-          Supported automated ingestion formats: Excel (.xlsx / .xls), CSV, TSV paste from Google Sheets, or LedgerSight JSON exports.
+          Supported automated ingestion formats: Excel (.xlsx / .xls), CSV, TSV paste from Google Sheets, or Corp Sight JSON exports.
         </span>
       </div>
     </div>
